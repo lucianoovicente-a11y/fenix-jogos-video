@@ -23,10 +23,22 @@ jobs:
           ffmpeg -version | head -1
       - name: Gerar video
         run: bash jogos-de-hoje/run_daily.sh "" "$PWD/jogos-de-hoje.mp4"
+      - name: Sidecar (data, tamanho, sha256)
+        run: |
+          D=$(TZ=America/Sao_Paulo date +%F)
+          python3 - "$D" <<'PY'
+          import hashlib, json, os, subprocess, sys
+          d = sys.argv[1]
+          f = "jogos-de-hoje.mp4"
+          dur = subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",f]).decode().strip()
+          meta = {"date": d, "bytes": os.path.getsize(f), "sha256": hashlib.sha256(open(f,"rb").read()).hexdigest(), "duration_s": round(float(dur),1), "generated_at_utc": subprocess.check_output(["date","-u","+%FT%TZ"]).decode().strip()}
+          json.dump(meta, open("jogos-de-hoje.json","w"))
+          print(meta)
+          PY
       - name: Publicar na Release (URL fixa)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view jogos-de-hoje >/dev/null 2>&1 || gh release create jogos-de-hoje --title "Jogos de hoje" --notes "Video diario. Arquivo fixo jogos-de-hoje.mp4, substituido todo dia."
-          gh release upload jogos-de-hoje jogos-de-hoje.mp4 --clobber
+          gh release view jogos-de-hoje >/dev/null 2>&1 || gh release create jogos-de-hoje --title "Jogos de hoje" --notes "Video diario. Arquivo fixo jogos-de-hoje.mp4 e jogos-de-hoje.json (data/sha256), substituidos todo dia."
+          gh release upload jogos-de-hoje jogos-de-hoje.mp4 jogos-de-hoje.json --clobber
           echo "URL: https://github.com/${{ github.repository }}/releases/download/jogos-de-hoje/jogos-de-hoje.mp4"
