@@ -1,0 +1,30 @@
+name: jogos-de-hoje
+on:
+  schedule:
+    - cron: '17 8 * * *'   # 05:17 Brasilia
+    - cron: '37 9 * * *'   # 06:37 Brasilia (refaz quando as fontes de canal ja publicaram)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: jogos-de-hoje
+  cancel-in-progress: false
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias
+        run: |
+          python3 -m pip install --quiet pillow numpy
+          ffmpeg -version | head -1
+      - name: Gerar video
+        run: bash jogos-de-hoje/run_daily.sh "" "$PWD/jogos-de-hoje.mp4"
+      - name: Publicar na Release (URL fixa)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view jogos-de-hoje >/dev/null 2>&1 || gh release create jogos-de-hoje --title "Jogos de hoje" --notes "Video diario. Arquivo fixo jogos-de-hoje.mp4, substituido todo dia."
+          gh release upload jogos-de-hoje jogos-de-hoje.mp4 --clobber
+          echo "URL: https://github.com/${{ github.repository }}/releases/download/jogos-de-hoje/jogos-de-hoje.mp4"
