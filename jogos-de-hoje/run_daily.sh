@@ -7,6 +7,7 @@ curl -fsS -m 40 -A "Mozilla/5.0" "https://streamflow.totalmente.online/api/espn_
 python3 -c "import json;c=json.load(open('cat.json'));assert c.get('success') and c.get('date')=='$D',('catalogo nao e de $D',c.get('date'));print('catalogo',c['total'],'jogos')"
 curl -fsS -m 40 -A "Mozilla/5.0" "https://streamflow.totalmente.online/central_jogos2/fzstore/Img/684c539768afa.jpg" -o assets/fundo.jpg
 python3 -c "from PIL import Image;Image.open('assets/fundo.jpg').verify()"
+[ -f assets/musica_original.mp3 ] || { python3 gerar_musica.py /tmp/musica.wav && ffmpeg -y -v error -i /tmp/musica.wav -b:a 128k assets/musica_original.mp3; }
 export PROXY_JSON=cat.json
 python3 canais_multi.py "$D" cat.json canais.json || echo '{}' > canais.json
 export CANAIS_JSON=canais.json
